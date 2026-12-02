@@ -1,0 +1,74 @@
+/* Hallmark · tokens · brand: Red-White Cooperative · genre: modern-minimal · v2.0.0 */
+:root {
+  /* Warna dasar (OKLCH, sedikit hangat ke arah merah koperasi) */
+  --color-paper: oklch(98.4% 0.004 20);
+  --color-paper-2: oklch(96.2% 0.006 20);
+  --color-paper-3: oklch(93.8% 0.009 20);
+  --color-surface: oklch(99.7% 0.002 20);
+
+  /* Tinta & netral */
+  --color-ink: oklch(20.5% 0.015 20);
+  --color-ink-2: oklch(34% 0.014 20);
+  --color-muted: oklch(48% 0.012 20);
+  --color-rule: oklch(88.5% 0.008 20);
+  --color-rule-strong: oklch(78% 0.012 20);
+
+  /* Aksen Merah Koperasi (brand) */
+  --color-accent: oklch(48.5% 0.205 22);
+  --color-accent-hover: oklch(42% 0.195 22);
+  --color-accent-active: oklch(37% 0.18 22);
+  --color-accent-soft: oklch(96% 0.022 20);
+  --color-accent-rule: oklch(84% 0.065 20);
+  --color-accent-ink: oklch(99% 0.003 20);
+  --color-focus: oklch(48.5% 0.21 22);
+
+  /* Status semantik */
+  --color-success: oklch(47% 0.145 152);
+  --color-success-soft: oklch(95.5% 0.025 152);
+  --color-error: oklch(48.5% 0.205 22);
+  --color-error-soft: oklch(96% 0.024 20);
+  --color-warning: oklch(62% 0.145 78);
+  --color-warning-soft: oklch(96.5% 0.03 82);
+
+  /* Tipografi (Plus Jakarta Sans sesuai pilihan pengguna) */
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-body: var(--font-display);
+
+  /* Skala ukuran & jarak */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-title: 1.25rem;
+  --text-page: clamp(1.5rem, 2.2vw, 1.875rem);
+  --text-stat: clamp(1.375rem, 2vw, 1.75rem);
+
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+
+  /* Radius & elevasi */
+  --radius-sm: 6px;
+  --radius-card: 10px;
+  --radius-pill: 999px;
+  --shadow-subtle: 0 1px 2px oklch(20% 0.015 20 / 0.05);
+
+  /* Kontrol & gerak */
+  --control-height: 40px;
+  --control-height-lg: 44px;
+  --container-max: 1320px;
+  --dur-micro: 120ms;
+  --dur-short: 200ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Z-index */
+  --z-base: 1;
+  --z-sticky: 200;
+  --z-nav: 300;
+}
+

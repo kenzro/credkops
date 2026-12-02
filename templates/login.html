@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Masuk Akun - Koperasi CredKops{% endblock %}
+
+{% block content %}
+<div class="py-3 py-lg-4">
+  <div class="auth-shell">
+    <section class="auth-aside" aria-label="Ringkasan sistem koperasi">
+      <div>
+        <h1 class="h2 mb-3">Sistem Kredit dan Prediksi Tabungan</h1>
+        <p class="mb-0" style="opacity: 0.92;">
+          Portal anggota Koperasi Simpan Pinjam dengan penilaian kelayakan pinjaman otomatis
+          dan proyeksi saldo tabungan 3 hingga 6 bulan ke depan.
+        </p>
+      </div>
+
+      <div class="auth-aside-rule">
+        <ul class="list-unstyled mb-0 d-flex flex-column gap-2 small">
+          <li class="d-flex align-items-center gap-2">
+            <i class="bi bi-shield-lock" aria-hidden="true"></i>
+            <span>Password Argon2id, cookie HttpOnly, proteksi CSRF</span>
+          </li>
+          <li class="d-flex align-items-center gap-2">
+            <i class="bi bi-cpu" aria-hidden="true"></i>
+            <span>Klasifikasi kelayakan kredit dan regresi saldo tabungan</span>
+          </li>
+          <li class="d-flex align-items-center gap-2">
+            <i class="bi bi-person-lock" aria-hidden="true"></i>
+            <span>Data profil, skor kredit, dan batas pinjaman terkunci per akun</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="auth-form-pane">
+      <h2 class="h4 mb-1">Masuk ke Akun Anggota</h2>
+      <p class="text-muted small mb-4">Gunakan username dan password anggota yang telah terdaftar.</p>
+
+      {% if error %}
+      <div class="kops-notice kops-notice-error" role="alert">
+        <i class="bi bi-exclamation-triangle-fill mt-1" aria-hidden="true"></i>
+        <span>{{ error }}</span>
+      </div>
+      {% endif %}
+
+      <form method="post" action="/login" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="mb-3">
+          <label for="username" class="kops-label">Username</label>
+          <input
+            type="text"
+            class="kops-control"
+            id="username"
+            name="username"
+            value="{{ username_val }}"
+            required
+            aria-required="true"
+            autocomplete="username"
+            placeholder="budi"
+          >
+        </div>
+        <div class="mb-4">
+          <label for="password" class="kops-label">Password</label>
+          <input
+            type="password"
+            class="kops-control"
+            id="password"
+            name="password"
+            required
+            aria-required="true"
+            autocomplete="current-password"
+            placeholder="Masukkan password"
+          >
+        </div>
+        <button type="submit" class="btn-kops btn-kops-lg w-100">
+          <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+          <span>Masuk</span>
+        </button>
+      </form>
+
+      <div class="mt-4 pt-3 border-top text-center small">
+        <span class="text-muted">Belum menjadi anggota?</span>
+        <a href="/register" class="text-kops fw-bold text-decoration-none ms-1">Daftar akun baru</a>
+      </div>
+
+      {% if is_dev %}
+      <div class="sheet-accent-tint mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small fw-bold text-kops">Akun demo portofolio</span>
+          <span class="kops-tag kops-tag-accent">Development</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button
+            type="button"
+            class="btn-outline-kops btn-kops-sm demo-fill-btn"
+            data-user="budi"
+            data-pass="anggota123"
+          >
+            Budi (budi / anggota123)
+          </button>
+          <button
+            type="button"
+            class="btn-outline-kops btn-kops-sm demo-fill-btn"
+            data-user="siti"
+            data-pass="anggota123"
+          >
+            Siti (siti / anggota123)
+          </button>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if is_dev %}
+<script>
+  document.querySelectorAll(".demo-fill-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.getElementById("username").value = this.getAttribute("data-user");
+      document.getElementById("password").value = this.getAttribute("data-pass");
+    });
+  });
+</script>
+{% endif %}
+{% endblock %}

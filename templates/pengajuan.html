@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% block title %}Pengajuan Kredit - Koperasi CredKops{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Pengajuan Kredit Anggota</h1>
+    <p class="page-subtitle">
+      Skor kredit, tabungan, penghasilan, agunan, dan kredit belum lunas ditarik otomatis dari database akun Anda.
+    </p>
+  </div>
+  <a href="/dashboard" class="btn-outline-kops">
+    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+    <span>Kembali ke Dashboard</span>
+  </a>
+</div>
+
+{% if success %}
+<div class="kops-notice kops-notice-success" role="status">
+  <i class="bi bi-check-circle-fill mt-1" aria-hidden="true"></i>
+  <span>{{ success }}</span>
+</div>
+{% endif %}
+
+{% if error %}
+<div class="kops-notice kops-notice-error" role="alert">
+  <i class="bi bi-exclamation-triangle-fill mt-1" aria-hidden="true"></i>
+  <span>{{ error }}</span>
+</div>
+{% endif %}
+
+<!-- Ringkasan Batas Peminjaman Akun -->
+<section aria-label="Batas peminjaman akun" class="stat-ledger stat-ledger-3">
+  <div class="stat-cell">
+    <div class="stat-label">Plafon maksimal akun</div>
+    <div class="stat-value">{{ limit_info.plafon_maks_rp }}</div>
+    <div class="stat-note">Skor {{ user.skor_kredit_internal }} (Faktor {{ limit_info.faktor_skor_persen }}%)</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-label">Kredit sebelumnya (belum lunas)</div>
+    <div class="stat-value is-accent">{{ limit_info.kredit_belum_lunas_rp }}</div>
+    <div class="stat-note">{{ unpaid_summary.jumlah_aktif }} pinjaman aktif</div>
+  </div>
+  <div class="stat-cell is-highlight">
+    <div class="stat-label">Sisa batas peminjaman tersedia</div>
+    <div class="stat-value is-accent">{{ limit_info.sisa_limit_rp }}</div>
+    <div class="stat-note">Maksimal {{ "{:,}".format(limit_info.sisa_limit_csv).replace(",", ".") }} skala CSV</div>
+  </div>
+</section>
+
+<div class="row g-4">
+  <div class="col-lg-5 d-flex flex-column gap-4">
+    <section class="sheet" aria-label="Formulir pengajuan pinjaman">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 mb-0">Formulir Pengajuan Pinjaman</h2>
+        <span class="kops-tag kops-tag-accent">Tervalidasi akun</span>
+      </div>
+
+      <form method="post" action="/pengajuan">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="mb-3">
+          <label for="jumlah_pinjaman" class="kops-label">Jumlah yang mau dikredit (skala CSV)</label>
+          <input
+            type="number"
+            class="kops-control"
+            id="jumlah_pinjaman"
+            name="jumlah_pinjaman"
+            min="1000"
+            max="{{ limit_info.sisa_limit_csv }}"
+            required
+            aria-required="true"
+            value="{{ form_values.jumlah_pinjaman }}"
+            data-rupiah-preview="prevPinjaman"
+            {% if limit_info.sisa_limit_csv < 1000 %}disabled{% endif %}
+          >
+          <div id="prevPinjaman" class="rupiah-preview"></div>
+          <div class="kops-help">
+            Batas akun saat ini {{ limit_info.sisa_limit_rp }} ({{ "{:,}".format(limit_info.sisa_limit_csv).replace(",", ".") }} skala CSV).
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label for="tenor_bulan" class="kops-label">Waktu peminjaman / tenor (bulan)</label>
+          <select class="kops-control" id="tenor_bulan" name="tenor_bulan" required aria-required="true" {% if limit_info.sisa_limit_csv < 1000 %}disabled{% endif %}>
+            {% for t in [12, 24, 36, 48, 60] %}
+            <option value="{{ t }}" {% if form_values.tenor_bulan | int == t %}selected{% endif %}>{{ t }} Bulan</option>
+            {% endfor %}
+          </select>
+          <div class="kops-help">Menentukan cicilan bulanan dan rasio cicilan terhadap penghasilan.</div>
+        </div>
+
+        {% if limit_info.sisa_limit_csv >= 1000 %}
+        <button type="submit" class="btn-kops btn-kops-lg w-100">
+          <i class="bi bi-cpu" aria-hidden="true"></i>
+          <span>Ajukan dan Analisis Kelayakan</span>
+        </button>
+        {% else %}
+        <button type="button" class="btn-kops btn-kops-lg w-100" disabled>
+          Batas Peminjaman Habis (Lunasi Kredit Aktif Dahulu)
+        </button>
+        {% endif %}
+      </form>
+    </section>
+
+    <section class="sheet" aria-label="Data akun otomatis">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 mb-0">Data Akun Otomatis (Terkunci)</h2>
+        <a href="/profil" class="small text-kops fw-medium text-decoration-none">Lihat profil</a>
+      </div>
+      <p class="small text-muted mb-3">Digunakan langsung oleh model ML agar pengajuan bebas manipulasi.</p>
+
+      <dl class="profile-dl">
+        <div class="profile-dl-item">
+          <dt>Usia dan gender</dt>
+          <dd>{{ user.usia }} thn, {{ user.gender | capitalize }}</dd>
+        </div>
+        <div class="profile-dl-item">
+          <dt>Pendidikan</dt>
+          <dd>{{ user.pendidikan }}</dd>
+        </div>
+        <div class="profile-dl-item">
+          <dt>Penghasilan bulanan</dt>
+          <dd>{{ user.penghasilan_bulanan | rupiah }}</dd>
+        </div>
+        <div class="profile-dl-item">
+          <dt>Saldo tabungan</dt>
+          <dd class="text-kops">{{ user.saldo_tabungan | rupiah }}</dd>
+        </div>
+        <div class="profile-dl-item">
+          <dt>Nilai agunan terdaftar</dt>
+          <dd>{{ user.nilai_agunan | rupiah }}</dd>
+        </div>
+        <div class="profile-dl-item">
+          <dt>Skor kredit internal</dt>
+          <dd class="text-kops">{{ user.skor_kredit_internal }} / 850</dd>
+        </div>
+      </dl>
+    </section>
+  </div>
+
+  <div class="col-lg-7 d-flex flex-column gap-4">
+    {% if prediction %}
+    <section class="sheet" aria-label="Hasil prediksi kelayakan kredit">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 mb-0">Hasil Prediksi Credit Scoring</h2>
+        {% if prediction.hasil_prediksi == 'Layak' %}
+        <span class="kops-tag kops-tag-success">Layak</span>
+        {% else %}
+        <span class="kops-tag kops-tag-danger">Ditolak</span>
+        {% endif %}
+      </div>
+
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small fw-medium mb-1">
+          <span>Probabilitas kelayakan</span>
+          <span class="tabular-nums fw-bold">{{ prediction.probabilitas_persen }}%</span>
+        </div>
+        <div class="kops-progress" role="progressbar" aria-valuenow="{{ prediction.probabilitas_persen }}" aria-valuemin="0" aria-valuemax="100">
+          <div
+            class="kops-progress-fill {% if prediction.hasil_prediksi == 'Layak' %}is-layak{% else %}is-ditolak{% endif %}"
+            style="width: {{ prediction.probabilitas_persen }}%;"
+          ></div>
+        </div>
+      </div>
+
+      <dl class="profile-dl mt-3">
+        <div class="profile-dl-item">
+          <dt>Pinjaman diajukan</dt>
+          <dd>{{ prediction.jumlah_pinjaman_rp }}</dd>
+        </div>
+        <div class="profile-dl-item">
+          <dt>Estimasi cicilan ({{ prediction.tenor_bulan }} bln)</dt>
+          <dd>{{ prediction.cicilan_bulanan_rp }}/bln</dd>
+        </div>
+        <div class="profile-dl-item">
+          <dt>Rasio total pinjaman ke tabungan</dt>
+          <dd>{{ prediction.rasio_pinjaman_ke_tabungan }}</dd>
+        </div>
+        <div class="profile-dl-item">
+          <dt>Rasio total cicilan ke penghasilan</dt>
+          <dd>{{ prediction.rasio_cicilan_ke_penghasilan }}</dd>
+        </div>
+      </dl>
+
+      <p class="small text-muted mt-3 mb-0">
+        Model {{ prediction.model_name }} (F1 = {{ prediction.model_metrics.get('f1_score', '-') }},
+        ROC-AUC = {{ prediction.model_metrics.get('roc_auc', '-') }}). Hasil ini merupakan simulasi portofolio ML, bukan keputusan kredit nyata.
+      </p>
+    </section>
+    {% else %}
+    <section class="sheet-accent-tint" aria-label="Panduan pengajuan">
+      <h2 class="h6 text-kops mb-1">Siap Menghitung Kelayakan Kredit</h2>
+      <p class="small text-muted mb-0">
+        Masukkan jumlah pinjaman (sesuai sisa batas akun Anda) dan pilih waktu peminjaman (tenor).
+        Profil, skor kredit, tabungan, agunan, dan kredit belum lunas otomatis ditarik dari sistem.
+      </p>
+    </section>
+    {% endif %}
+
+    <section class="sheet" aria-label="Riwayat pengajuan kredit">
+      <h2 class="h5 mb-3">Riwayat Pengajuan dan Status Pelunasan</h2>
+      {% if history %}
+      <div class="table-responsive">
+        <table class="kops-table">
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th class="text-end">Pinjaman</th>
+              <th>Tenor</th>
+              <th>Hasil ML</th>
+              <th>Status pinjaman</th>
+              <th class="text-end">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in history %}
+            <tr>
+              <td class="text-muted">{{ item.created_at.strftime('%d/%m/%Y %H:%M') if item.created_at else '-' }}</td>
+              <td class="text-end fw-bold">{{ item.jumlah_pinjaman | rupiah }}</td>
+              <td>{{ item.tenor_bulan }} bln</td>
+              <td>
+                {% if item.hasil_prediksi == 'Layak' %}
+                <span class="kops-tag kops-tag-success">Layak ({{ (item.probabilitas_layak * 100) | round(0) | int }}%)</span>
+                {% else %}
+                <span class="kops-tag kops-tag-danger">Ditolak ({{ (item.probabilitas_layak * 100) | round(0) | int }}%)</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if item.status_pinjaman == 'belum_lunas' %}
+                <span class="kops-tag kops-tag-warn">Belum Lunas</span>
+                {% elif item.status_pinjaman == 'lunas' %}
+                <span class="kops-tag kops-tag-neutral">Lunas</span>
+                {% else %}
+                <span class="text-muted">-</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                {% if item.status_pinjaman == 'belum_lunas' %}
+                <form method="post" action="/pengajuan/{{ item.id }}/lunasi" class="m-0 d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="btn-outline-kops btn-kops-sm">Lunasi</button>
+                </form>
+                {% else %}
+                <span class="text-muted">-</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted small mb-0">Belum ada pengajuan kredit pada akun ini.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

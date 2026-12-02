@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Tabungan - Koperasi CredKops{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Dashboard Tabungan dan Portofolio</h1>
+    <p class="page-subtitle">
+      Anggota {{ user.nama_lengkap }} ({{ user.id_anggota }}). Seluruh nominal Rupiah pada tampilan dikalikan 100 dari skala CSV.
+    </p>
+  </div>
+  <div>
+    <a href="/pengajuan" class="btn-kops">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+      <span>Ajukan Kredit</span>
+    </a>
+  </div>
+</div>
+
+{% if error %}
+<div class="kops-notice kops-notice-error" role="alert">
+  <i class="bi bi-exclamation-triangle-fill mt-1" aria-hidden="true"></i>
+  <span>{{ error }}</span>
+</div>
+{% endif %}
+
+<div class="kops-notice kops-notice-info" role="note">
+  <i class="bi bi-info-circle text-kops mt-1" aria-hidden="true"></i>
+  <span>
+    Riwayat saldo 12 bulan awal dibuat secara sintetis (simulasi mundur) untuk melatih model regresi
+    <code>model_tabungan.pkl</code> ({{ savings_model_info.model_name }}, R&sup2; = {{ savings_model_info.metrics.get('r2_score', '-') }}).
+  </span>
+</div>
+
+<!-- Ledger Statistik Bergaris Rambut -->
+<section aria-label="Ringkasan saldo dan kredit" class="stat-ledger">
+  <div class="stat-cell">
+    <div class="stat-label">Saldo tabungan saat ini</div>
+    <div class="stat-value is-accent">{{ latest_saldo_csv | rupiah }}</div>
+    <div class="stat-note">Skala CSV {{ "{:,}".format(latest_saldo_csv).replace(",", ".") }}</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-label">Proyeksi saldo akhir</div>
+    <div id="kpiProyeksiAkhir" class="stat-value">
+      {{ forecast[-1].saldo_rupiah if forecast else (latest_saldo_csv | rupiah) }}
+    </div>
+    <div id="kpiProyeksiBulan" class="stat-note">
+      Proyeksi {{ horizon }} bulan ({{ forecast[-1].bulan_label if forecast else '-' }})
+    </div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-label">Pengajuan kredit akun</div>
+    <div class="stat-value">{{ credit_summary.total_pengajuan }}</div>
+    <div class="stat-note">Layak {{ credit_summary.total_layak }} pengajuan</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-label">Skor kredit internal</div>
+    <div class="stat-value is-accent">{{ user.skor_kredit_internal }}</div>
+    <div class="stat-note">Penghasilan {{ user.penghasilan_bulanan | rupiah }}/bln</div>
+  </div>
+</section>
+
+<!-- Grafik Garis Tabungan & Grafik Perbandingan -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <section class="sheet h-100" aria-label="Grafik prediksi tabungan">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h2 class="h5 mb-0">Riwayat 12 Bulan dan Prediksi Tabungan</h2>
+          <p class="small text-muted mb-0">Garis penuh menunjukkan riwayat 12 bulan; garis putus-putus menunjukkan proyeksi 3 hingga 6 bulan.</p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <label for="horizonSelect" class="small fw-medium text-muted mb-0">Horizon</label>
+          <select id="horizonSelect" class="kops-control" style="width: auto; min-height: 36px; padding-block: 4px;">
+            {% for h in [3, 4, 5, 6] %}
+            <option value="{{ h }}" {% if horizon == h %}selected{% endif %}>{{ h }} Bulan</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="savingsForecastChart" aria-label="Grafik garis riwayat dan prediksi saldo tabungan"></canvas>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-lg-4">
+    <section class="sheet h-100" aria-label="Perbandingan tabungan dan pinjaman">
+      <h2 class="h5 mb-0">Tabungan vs Pinjaman</h2>
+      <p class="small text-muted mb-3">Perbandingan saldo saat ini, proyeksi, dan pinjaman terakhir akun.</p>
+      <div class="chart-wrapper">
+        <canvas id="savingsLoanComparisonChart" aria-label="Grafik batang perbandingan tabungan dan pinjaman"></canvas>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Proyeksi Tabel & Form Mutasi Tabungan -->
+<div class="row g-4">
+  <div class="col-lg-7">
+    <section class="sheet h-100" aria-label="Tabel proyeksi dan riwayat mutasi">
+      <h2 class="h5 mb-3">Proyeksi Saldo Ke Depan</h2>
+      <div class="table-responsive mb-4">
+        <table class="kops-table">
+          <thead>
+            <tr>
+              <th>Horizon</th>
+              <th>Bulan</th>
+              <th class="text-end">Skala CSV</th>
+              <th class="text-end">Estimasi Saldo (Rp)</th>
+            </tr>
+          </thead>
+          <tbody id="forecastTableBody">
+            {% for f in forecast %}
+            <tr>
+              <td>Bulan +{{ f.bulan_ke }}</td>
+              <td>{{ f.bulan_label }}</td>
+              <td class="text-end">{{ "{:,}".format(f.saldo_csv).replace(",", ".") }}</td>
+              <td class="text-end fw-bold text-kops">{{ f.saldo_rupiah }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="h6 pt-3 border-top mb-2">Riwayat 12 Bulan Terakhir</h3>
+      <div class="table-responsive" style="max-height: 260px; overflow-y: auto;">
+        <table class="kops-table">
+          <thead>
+            <tr>
+              <th>Bulan</th>
+              <th>Jenis</th>
+              <th class="text-end">Saldo Akhir (Rp)</th>
+              <th>Sumber</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in history_rows | reverse %}
+            <tr>
+              <td>{{ row.bulan_label }}</td>
+              <td class="text-capitalize">{{ row.jenis_transaksi.replace('_', ' ') }}</td>
+              <td class="text-end fw-bold">{{ row.saldo_akhir | rupiah }}</td>
+              <td>
+                {% if row.is_simulasi %}
+                <span class="kops-tag kops-tag-accent">Sintetis</span>
+                {% else %}
+                <span class="kops-tag kops-tag-success">Aktual</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-lg-5">
+    <section class="sheet h-100" aria-label="Catat mutasi tabungan">
+      <h2 class="h5 mb-1">Catat Mutasi Tabungan</h2>
+      <p class="small text-muted mb-3">Tambahkan setoran atau penarikan bulan berjalan (skala CSV) untuk memperbarui proyeksi.</p>
+      <form method="post" action="/tabungan/mutasi">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="mb-3">
+          <label for="jenis_transaksi" class="kops-label">Jenis transaksi</label>
+          <select class="kops-control" id="jenis_transaksi" name="jenis_transaksi" required aria-required="true">
+            <option value="setoran">Setoran tabungan</option>
+            <option value="penarikan">Penarikan tabungan</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label for="nominal" class="kops-label">Nominal (skala CSV)</label>
+          <input
+            type="number"
+            class="kops-control"
+            id="nominal"
+            name="nominal"
+            min="100"
+            max="10000000"
+            value="10000"
+            required
+            aria-required="true"
+            data-rupiah-preview="previewMutasiRp"
+          >
+          <div id="previewMutasiRp" class="rupiah-preview"></div>
+        </div>
+        <div class="mb-4">
+          <label for="keterangan" class="kops-label">Keterangan</label>
+          <input
+            type="text"
+            class="kops-control"
+            id="keterangan"
+            name="keterangan"
+            maxlength="200"
+            placeholder="Setoran wajib bulanan"
+          >
+        </div>
+        <button type="submit" class="btn-kops w-100">
+          <i class="bi bi-save" aria-hidden="true"></i>
+          <span>Simpan Mutasi dan Hitung Ulang</span>
+        </button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const initialChartData = {
+      history: {{ history_chart | tojson }},
+      forecast: {{ forecast | tojson }},
+      comparison: {{ comparison | tojson }}
+    };
+    window.initDashboardCharts(initialChartData);
+  });
+</script>
+{% endblock %}

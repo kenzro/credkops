@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Pengaturan Akun - Koperasi CredKops{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Pengaturan Akun dan Profil</h1>
+    <p class="page-subtitle">
+      Kelola profil anggota {{ user.id_anggota }} (@{{ user.username }}). Skor kredit dan saldo dikunci oleh sistem.
+    </p>
+  </div>
+  <a href="/dashboard" class="btn-outline-kops">
+    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+    <span>Kembali ke Dashboard</span>
+  </a>
+</div>
+
+{% if success %}
+<div class="kops-notice kops-notice-success" role="status">
+  <i class="bi bi-check-circle-fill mt-1" aria-hidden="true"></i>
+  <span>{{ success }}</span>
+</div>
+{% endif %}
+
+{% if error %}
+<div class="kops-notice kops-notice-error" role="alert">
+  <i class="bi bi-exclamation-triangle-fill mt-1" aria-hidden="true"></i>
+  <span>{{ error }}</span>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <section class="sheet h-100" aria-label="Formulir profil anggota">
+      <h2 class="h5 mb-3">Profil dan Data Terverifikasi</h2>
+      <form method="post" action="/profil">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="id_anggota_ro" class="kops-label">ID anggota</label>
+            <input type="text" id="id_anggota_ro" class="kops-control tabular-nums" value="{{ user.id_anggota }}" readonly>
+          </div>
+          <div class="col-md-6">
+            <label for="username_ro" class="kops-label">Username</label>
+            <input type="text" id="username_ro" class="kops-control" value="{{ user.username }}" readonly>
+          </div>
+          <div class="col-md-12">
+            <label for="nama_lengkap" class="kops-label">Nama lengkap</label>
+            <input
+              type="text"
+              class="kops-control"
+              id="nama_lengkap"
+              name="nama_lengkap"
+              required
+              aria-required="true"
+              minlength="2"
+              maxlength="100"
+              value="{{ user.nama_lengkap }}"
+            >
+          </div>
+          <div class="col-md-4">
+            <label for="usia" class="kops-label">Usia (18–80)</label>
+            <input
+              type="number"
+              class="kops-control"
+              id="usia"
+              name="usia"
+              min="18"
+              max="80"
+              required
+              aria-required="true"
+              value="{{ user.usia }}"
+            >
+          </div>
+          <div class="col-md-4">
+            <label for="gender" class="kops-label">Gender</label>
+            <select class="kops-control" id="gender" name="gender" required aria-required="true">
+              <option value="female" {% if user.gender == 'female' %}selected{% endif %}>Female</option>
+              <option value="male" {% if user.gender == 'male' %}selected{% endif %}>Male</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label for="pendidikan" class="kops-label">Pendidikan</label>
+            <select class="kops-control" id="pendidikan" name="pendidikan" required aria-required="true">
+              {% for edu in ['High School', 'Associate', 'Bachelor', 'Master', 'Doctorate'] %}
+              <option value="{{ edu }}" {% if user.pendidikan == edu %}selected{% endif %}>{{ edu }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label for="penghasilan_bulanan" class="kops-label">Penghasilan bulanan (CSV)</label>
+            <input
+              type="number"
+              class="kops-control"
+              id="penghasilan_bulanan"
+              name="penghasilan_bulanan"
+              min="1000"
+              max="10000000"
+              required
+              aria-required="true"
+              value="{{ user.penghasilan_bulanan }}"
+              data-rupiah-preview="prevPenghasilanProfil"
+            >
+            <div id="prevPenghasilanProfil" class="rupiah-preview"></div>
+          </div>
+          <div class="col-md-6">
+            <label for="nilai_agunan" class="kops-label">Nilai agunan terdaftar (CSV)</label>
+            <input
+              type="number"
+              class="kops-control"
+              id="nilai_agunan"
+              name="nilai_agunan"
+              min="0"
+              max="10000000"
+              required
+              aria-required="true"
+              value="{{ user.nilai_agunan }}"
+              data-rupiah-preview="prevAgunanProfil"
+            >
+            <div id="prevAgunanProfil" class="rupiah-preview"></div>
+          </div>
+          <div class="col-md-6">
+            <label for="skor_kredit_ro" class="kops-label">Skor kredit internal (otomatis)</label>
+            <input
+              type="text"
+              id="skor_kredit_ro"
+              class="kops-control fw-bold text-kops tabular-nums"
+              value="{{ user.skor_kredit_internal }} / 850"
+              readonly
+            >
+            <div class="kops-help">Naik otomatis saat pinjaman aktif dilunasi.</div>
+          </div>
+          <div class="col-md-6">
+            <label for="saldo_ro" class="kops-label">Saldo tabungan saat ini</label>
+            <input
+              type="text"
+              id="saldo_ro"
+              class="kops-control fw-bold tabular-nums"
+              value="{{ user.saldo_tabungan | rupiah }}"
+              readonly
+            >
+            <div class="kops-help">Diperbarui melalui mutasi tabungan di Dashboard.</div>
+          </div>
+          <div class="col-12 pt-2">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" value="1" id="reset_simulasi_tabungan" name="reset_simulasi_tabungan">
+              <label class="form-check-label small" for="reset_simulasi_tabungan">
+                Buat ulang riwayat 12 bulan tabungan sintetis berdasarkan penghasilan baru
+              </label>
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn-kops mt-4">
+          <i class="bi bi-save" aria-hidden="true"></i>
+          <span>Simpan Pengaturan Profil</span>
+        </button>
+      </form>
+    </section>
+  </div>
+
+  <div class="col-lg-5">
+    <section class="sheet h-100" aria-label="Ubah kata sandi">
+      <h2 class="h5 mb-1">Ubah Password</h2>
+      <p class="small text-muted mb-3">Password baru di-hash menggunakan Argon2id.</p>
+      <form method="post" action="/profil/password">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="mb-3">
+          <label for="current_password" class="kops-label">Password saat ini</label>
+          <input type="password" class="kops-control" id="current_password" name="current_password" required aria-required="true">
+        </div>
+        <div class="mb-3">
+          <label for="new_password" class="kops-label">Password baru</label>
+          <input type="password" class="kops-control" id="new_password" name="new_password" minlength="8" required aria-required="true">
+        </div>
+        <div class="mb-4">
+          <label for="confirm_new_password" class="kops-label">Konfirmasi password baru</label>
+          <input type="password" class="kops-control" id="confirm_new_password" name="confirm_new_password" minlength="8" required aria-required="true">
+        </div>
+        <button type="submit" class="btn-outline-kops w-100">
+          <i class="bi bi-key" aria-hidden="true"></i>
+          <span>Perbarui Password</span>
+        </button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}
